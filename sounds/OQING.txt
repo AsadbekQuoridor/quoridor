@@ -1,0 +1,5 @@
+Ovozlarni shu papkaga quyidagi nomlar bilan qo'ying (.ogg, .mp3 yoki .wav):
+snore, flashbang, baby_laugh, cat_laugh, crystal, sad_violin, spiderman,
+chicken_scream, my_video, dexter, dj_stop_huh, run_vine, duck
+dj_stop_huh = dj-stop va huh cat bitta faylga ulangan holda.
+Dexter videosi uchun: dexter.ogv
