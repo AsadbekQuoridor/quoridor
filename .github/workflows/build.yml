@@ -1,0 +1,30 @@
+name: APK yig'ish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sozlash
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates build
+          cp -r /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/ || true
+          sed -i "s/APK_VERSION := 1/APK_VERSION := ${GITHUB_RUN_NUMBER}/" updater.gd
+      - name: Yig'ish
+        run: |
+          godot --headless --import || true
+          godot --headless --export-debug Android build/quoridor.apk
+          godot --headless --export-pack Android build/update.pck
+          test -f build/quoridor.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          files: |
+            build/quoridor.apk
+            build/update.pck
