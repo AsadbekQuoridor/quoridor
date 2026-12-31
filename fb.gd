@@ -14,9 +14,16 @@ var net_result := 0  # HTTPRequest natijasi (0 = muvaffaqiyatli)
 
 func http(method: int, url: String, body := "", type := "application/json") -> Array:
 	var h := HTTPRequest.new()
-	h.timeout = 25
+	h.timeout = 20
 	add_child(h)
 	var headers := PackedStringArray(["Content-Type: " + type])
+	# IPv6 da qotib qolmaslik uchun IPv4 manzilga ulanamiz
+	var host := url.get_slice("/", 2)
+	var ip := IP.resolve_hostname(host, IP.TYPE_IPV4)
+	if ip != "":
+		url = "https://" + ip + url.substr(8 + host.length())
+		headers.append("Host: " + host)
+		h.set_tls_options(TLSOptions.client(null, host))
 	var err := h.request(url, headers, method, body)
 	if err != OK:
 		h.queue_free()
@@ -30,7 +37,7 @@ func http(method: int, url: String, body := "", type := "application/json") -> A
 func _fail(r: Array) -> bool:
 	error = "Xato %d" % r[0]
 	if r[0] == 0:
-		var why := {2: "serverga ulanib bo'lmadi", 3: "server manzili topilmadi (DNS)", 4: "aloqa uzildi", 5: "xavfsiz ulanish (TLS) xatosi", 13: "vaqt tugadi, internet sekin"}
+		var why := {2: "serverga ulanib bo'lmadi", 3: "server manzili topilmadi (DNS)", 4: "aloqa uzildi", 5: "xavfsiz ulanish (TLS) xatosi", 13: "vaqt tugadi"}
 		error = "Ulanmadi: %s [kod %d]" % [why.get(net_result, "noma'lum"), net_result]
 	elif r[1] is Dictionary and r[1].get("error") is Dictionary:
 		error = str(r[1].error.get("message", error))
