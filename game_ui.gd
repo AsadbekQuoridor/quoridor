@@ -1,14 +1,14 @@
 extends "res://wall_ui.gd"
 
-# Ovoz qoidalari: duck har yurishda, snore yumshoq boshlanib yurganda o'chadi,
-# botga atalgan ovozlar chalinmaydi, vine boom = devor, fart = mumkin bo'lmagan devor
+# Ovoz qoidalari: duck faqat yurishda, vine boom = devor, fart = mumkin bo'lmagan devor,
+# snore yumshoq boshlanib yurganda o'chadi, botga atalgan ovozlar chalinmaydi
 var snore_player: AudioStreamPlayer
 
 func play(n: String, who := 0, loop := false) -> void:
 	if bot and who == 2:
 		return
 	if n == "duck":
-		return  # duck endi act() ichida, har yurishda bir marta
+		return  # duck faqat act() ichida, yurishda
 	if n == "snore":
 		_snore()
 		return
@@ -52,7 +52,5 @@ func act(k: int, c: Vector2i) -> bool:
 		if is_instance_valid(snore_player):
 			snore_player.queue_free()
 		snore_player = null
-		super.play("duck")
-		if k != 0:
-			super.play("vine_boom")
+		super.play("duck" if k == 0 else "vine_boom")
 	return ok
