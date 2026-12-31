@@ -11,6 +11,14 @@ func _ready() -> void:
 			b.position = Vector2(340, 20)
 			b.size = Vector2(170, 60)
 
+func act(k: int, c: Vector2i) -> bool:
+	var mine := me > 0 and turn == me - 1
+	var ok := super(k, c)
+	var net := get_tree().root.get_node_or_null("Net")
+	if ok and mine and net:
+		net.send_move(k, c)
+	return ok
+
 func _unhandled_input(e: InputEvent) -> void:
 	if over or not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		return
