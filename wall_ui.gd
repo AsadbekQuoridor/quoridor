@@ -16,14 +16,13 @@ func _ready() -> void:
 		if b is Button and b.text == "Qayta boshlash":
 			b.position = Vector2(300, 20)
 			b.size = Vector2(210, 60)
-	var actions := {"✓ Qo'yish": _confirm, "↻ Burish": _rotate, "✕ Bekor": _cancel}
-	var i := 0
-	for t in actions:
-		var b := _button(Button.new(), Vector2(36 + i * 222, 790), actions[t])
-		b.text = t
-		b.size = Vector2(204, 90)
-		bar.append(b)
-		i += 1
+	var names := ["✓ Qo'yish", "↻ Burish", "✕ Bekor"]
+	var calls: Array[Callable] = [_confirm, _rotate, _cancel]
+	for i in 3:
+		var btn: Button = _button(Button.new(), Vector2(36 + i * 222, 790), calls[i])
+		btn.text = names[i]
+		btn.size = Vector2(204, 90)
+		bar.append(btn)
 	_cancel()
 
 func _my_turn() -> bool:
@@ -48,28 +47,34 @@ func _rotate() -> void:
 func _confirm() -> void:
 	if aim.x < 0 or not _my_turn():
 		return
-	var c := aim
+	var c: Vector2i = aim
 	_cancel()
 	act(aim_kind, c)
 
 func _unhandled_input(e: InputEvent) -> void:
-	var click := e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT
-	if click and not e.pressed:
-		dragging = false
+	var click := false
+	if e is InputEventMouseButton:
+		if e.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if not e.pressed:
+			dragging = false
+			return
+		click = true
+	elif not (e is InputEventMouseMotion and dragging):
 		return
-	if not _my_turn() or not (click or (dragging and e is InputEventMouseMotion)):
+	if not _my_turn():
 		return
 	var m: Vector2 = get_global_mouse_position() - O
 	if m.x < 0 or m.y < 0 or m.x >= CELL * 9 or m.y >= CELL * 9:
 		return
-	var lx := clampi(roundi(m.x / CELL), 1, 8)  # eng yaqin chiziqlar
-	var ly := clampi(roundi(m.y / CELL), 1, 8)
-	if dragging and not click:
+	var lx: int = clampi(roundi(m.x / CELL), 1, 8)  # eng yaqin chiziqlar
+	var ly: int = clampi(roundi(m.y / CELL), 1, 8)
+	if not click:
 		aim = Vector2i(lx - 1, ly - 1)
 		_update_aim()
 		return
-	var dx := absf(m.x - lx * CELL)
-	var dy := absf(m.y - ly * CELL)
+	var dx: float = absf(m.x - lx * CELL)
+	var dy: float = absf(m.y - ly * CELL)
 	if minf(dx, dy) <= GAP:
 		aim_kind = 1 if dy < dx else 2
 		aim = Vector2i(lx - 1, ly - 1)
@@ -81,7 +86,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		act(0, Vector2i(floori(m.x / CELL), floori(m.y / CELL)))
 
 func player_name(i: int) -> String:
-	var net := get_tree().root.get_node_or_null("Net")
+	var net: Node = get_tree().root.get_node_or_null("Net")
 	if me > 0 and net:
 		return nick if i == me - 1 else str(net.get("opp"))
 	if bot:
@@ -105,18 +110,18 @@ func _draw() -> void:
 	if aim.x < 0:
 		return
 	var ok: bool = left[turn] > 0 and can_wall(aim, aim_kind == 1)
-	var col := Color(0.2, 1.0, 0.3, 0.75) if ok else Color(1.0, 0.2, 0.2, 0.75)
+	var col: Color = Color(0.2, 1.0, 0.3, 0.75) if ok else Color(1.0, 0.2, 0.2, 0.75)
 	if aim_kind == 1:
 		draw_rect(Rect2(O + Vector2(aim.x, aim.y+1)*CELL + Vector2(4,-8), Vector2(CELL*2-8, 16)), col)
 	else:
 		draw_rect(Rect2(O + Vector2(aim.x+1, aim.y)*CELL + Vector2(-8,4), Vector2(16, CELL*2-8)), col)
 
 func act(k: int, c: Vector2i) -> bool:
-	var mine := me > 0 and turn == me - 1
-	var ok := super(k, c)
+	var mine: bool = me > 0 and turn == me - 1
+	var ok: bool = super(k, c)
 	if ok and over:
 		label.text = "%s yutdi!" % player_name(turn)
-	var net := get_tree().root.get_node_or_null("Net")
+	var net: Node = get_tree().root.get_node_or_null("Net")
 	if ok and mine and net:
 		net.send_move(k, c)
 	return ok
