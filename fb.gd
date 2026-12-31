@@ -10,21 +10,29 @@ var token := ""
 var refresh := ""
 var expires := 0.0
 var error := ""
+var net_result := 0  # HTTPRequest natijasi (0 = muvaffaqiyatli)
 
 func http(method: int, url: String, body := "", type := "application/json") -> Array:
 	var h := HTTPRequest.new()
-	h.timeout = 10
+	h.timeout = 25
 	add_child(h)
-	if h.request(url, ["Content-Type: " + type], method, body) != OK:
+	var headers := PackedStringArray(["Content-Type: " + type])
+	var err := h.request(url, headers, method, body)
+	if err != OK:
 		h.queue_free()
+		net_result = 100 + err
 		return [0, null]
 	var r: Array = await h.request_completed
 	h.queue_free()
+	net_result = r[0]
 	return [r[1], JSON.parse_string(r[3].get_string_from_utf8())]
 
 func _fail(r: Array) -> bool:
 	error = "Xato %d" % r[0]
-	if r[1] is Dictionary and r[1].get("error") is Dictionary:
+	if r[0] == 0:
+		var why := {2: "serverga ulanib bo'lmadi", 3: "server manzili topilmadi (DNS)", 4: "aloqa uzildi", 5: "xavfsiz ulanish (TLS) xatosi", 13: "vaqt tugadi, internet sekin"}
+		error = "Ulanmadi: %s [kod %d]" % [why.get(net_result, "noma'lum"), net_result]
+	elif r[1] is Dictionary and r[1].get("error") is Dictionary:
 		error = str(r[1].error.get("message", error))
 	return false
 
