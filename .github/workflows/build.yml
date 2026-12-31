@@ -13,10 +13,16 @@ jobs:
       - name: Og'irliklarni ajratish
         run: |
           python3 -c "import re,base64;s=open('quoridor.html').read();open('weights.bin','wb').write(base64.b64decode(re.search(r'BLOB=\"([^\"]+)\"',s).group(1)))"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            godot-cpp
+            .sconsign.dblite
+          key: godot-cpp-4.3-v1
       - name: Bot kutubxonasini yig'ish
         run: |
           pip install scons
-          git clone --depth 1 -b 4.3 https://github.com/godotengine/godot-cpp
+          [ -d godot-cpp ] || git clone --depth 1 -b 4.3 https://github.com/godotengine/godot-cpp
           NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
           scons -j4 platform=linux target=template_debug
           scons -j4 platform=android arch=arm64 target=template_debug ndk_version=$NDK
