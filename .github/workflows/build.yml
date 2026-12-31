@@ -6,11 +6,36 @@ on:
 permissions:
   contents: write
 jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Og'irliklarni ajratish
+        run: |
+          python3 -c "import re,base64;s=open('quoridor.html').read();open('weights.bin','wb').write(base64.b64decode(re.search(r'BLOB=\"([^\"]+)\"',s).group(1)))"
+      - name: Bot kutubxonasini yig'ish
+        run: |
+          pip install scons
+          git clone --depth 1 -b 4.3 https://github.com/godotengine/godot-cpp
+          NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
+          scons -j4 platform=linux target=template_debug
+          scons -j4 platform=android arch=arm64 target=template_debug ndk_version=$NDK
+          scons -j4 platform=android arch=arm32 target=template_debug ndk_version=$NDK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native
+          path: |
+            bin/
+            weights.bin
   build:
+    needs: native
     runs-on: ubuntu-latest
     container: barichello/godot-ci:4.3
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native
       - name: Sozlash
         run: |
           mkdir -p ~/.local/share/godot/export_templates ~/.config/godot build
@@ -24,6 +49,7 @@ jobs:
           godot --headless --verbose --export-debug Android build/quoridor.apk
           godot --headless --export-pack Android build/update.pck
           test -f build/quoridor.apk
+          grep -a -q libqbot build/quoridor.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
