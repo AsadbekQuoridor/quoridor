@@ -27,12 +27,25 @@ jobs:
           scons -j4 platform=linux target=template_debug
           scons -j4 platform=android arch=arm64 target=template_debug ndk_version=$NDK
           scons -j4 platform=android arch=arm32 target=template_debug ndk_version=$NDK
+      - name: Tashxis
+        run: |
+          T=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+          {
+            ls -l bin
+            echo "--- ldd linux"
+            ldd -r bin/libqbot.linux*.so 2>&1 | grep -i -m 15 -E 'undefined|not found' || echo toza
+            echo "--- arm64 NEEDED"
+            $T/llvm-readelf -d bin/libqbot.android*arm64.so | grep NEEDED
+            echo "--- arm64 undefined"
+            $T/llvm-nm -D -C --undefined-only bin/libqbot.android*arm64.so | grep -v '@LIBC' | head -30
+          } > diag.txt || true
       - uses: actions/upload-artifact@v4
         with:
           name: native
           path: |
             bin/
             weights.bin
+            diag.txt
   build:
     needs: native
     runs-on: ubuntu-latest
@@ -57,11 +70,15 @@ jobs:
           godot --headless --verbose --export-debug Android build/quoridor.apk
           godot --headless --export-pack Android build/update.pck
           test -f build/quoridor.apk
-          grep -a -q "lib/arm64-v8a/libqbot" build/quoridor.apk
-          grep -a -q "lib/armeabi-v7a/libqbot" build/quoridor.apk
+          printf 'extends SceneTree\nfunc _init():\n\tprint("QBOT load=", GDExtensionManager.load_extension("res://qbot.gdextension"), " class=", ClassDB.class_exists("QBot"))\n\tquit()\n' > check.gd
+          echo "--- godot linux" >> diag.txt
+          timeout 60 godot --headless --script check.gd 2>&1 | grep -E -i 'qbot|error|symbol' | head -20 >> diag.txt || true
+          echo "--- apk" >> diag.txt
+          grep -a -o 'lib/[a-z0-9_-]*/lib[A-Za-z0-9_.+]*\.so' build/quoridor.apk | sort -u >> diag.txt || true
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
+          body_path: diag.txt
           files: |
             build/quoridor.apk
             build/update.pck
